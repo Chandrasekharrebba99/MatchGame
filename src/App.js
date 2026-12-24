@@ -251,45 +251,55 @@ const imagesList = [
   },
 ]
 
-// Replace your code here
+const firstImage = imagesList.find(image => image.imageUrl.endsWith('/cherry-img.png'))
 class App extends Component {
   state = {
     tabsListstate: tabsList,
     imagesListstate: imagesList,
     ActivetabID: tabsList[0].tabId,
-    randomImgId: '1edac278-8390-4da9-b914-5f41fb49283c',
-    randomSrcImg:
-      'https://assets.ccbp.in/frontend/react-js/match-game/cherry-img.png',
-    score: 0,
+    randomImgId: firstImage.id,
+    randomSrcImg: firstImage.imageUrl,
     timer: 60,
     GameOver: false,
     userScore: 0,
   }
 
-  generateRandomNumber = () => {
-    const {imagesListstate} = this.state
-    const randomNumber = Math.floor(Math.random() * imagesListstate.length)
-    const srcimage = imagesListstate[randomNumber]
-    return srcimage
+  componentDidMount() {
+    this.startTimer()
+  }
+
+  componentWillUnmount() {
+    clearInterval(this.timerID)
+  }
+
+  startTimer = () => {
+    clearInterval(this.timerID)
+    this.timerID = setInterval(() => {
+      this.setState(state => {
+        if (state.GameOver) return null
+        const timer = Math.max(state.timer - 1, 0)
+        return {timer, GameOver: timer === 0}
+      }, () => {
+        if (this.state.GameOver) clearInterval(this.timerID)
+      })
+    }, 1000)
   }
 
   OnClickImg = id => {
-    const {randomImgId, randomSrcImg, score, userScore} = this.state
+    this.setState(state => {
+      if (state.GameOver) return null
+      if (id !== state.randomImgId) return {GameOver: true}
 
-    if (id === randomImgId) {
-      const randomImgSrcnew = this.generateRandomNumber()
-
-      this.setState({
-        score: score + 1,
-        randomSrcImg: randomImgSrcnew.imageUrl,
-        randomImgId: randomImgSrcnew.id,
-        userScore: userScore + 1,
-      })
-    } else {
-      console.log('False')
-
-      this.setState({GameOver: true})
-    }
+      const candidates = state.imagesListstate.filter(image => image.id !== id)
+      const nextImage = candidates[Math.floor(Math.random() * candidates.length)]
+      return {
+        randomSrcImg: nextImage.imageUrl,
+        randomImgId: nextImage.id,
+        userScore: state.userScore + 1,
+      }
+    }, () => {
+      if (this.state.GameOver) clearInterval(this.timerID)
+    })
   }
 
   getFilterditems = () => {
@@ -305,9 +315,14 @@ class App extends Component {
   }
 
   playAgain = () => {
-    const {userScore, score} = this.state
-
-    this.setState({GameOver: false, userScore: 0, score: 0, timer: 60})
+    this.setState({
+      GameOver: false,
+      userScore: 0,
+      timer: 60,
+      ActivetabID: tabsList[0].tabId,
+      randomImgId: firstImage.id,
+      randomSrcImg: firstImage.imageUrl,
+    }, this.startTimer)
   }
 
   returnResult = () => {
@@ -369,8 +384,7 @@ class App extends Component {
   }
 
   render() {
-    const {score, timer, GameOver, userScore} = this.state
-    console.log(userScore)
+    const {timer, GameOver, userScore} = this.state
 
     return (
       <div className="topbody">
