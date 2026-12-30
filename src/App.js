@@ -4,6 +4,7 @@ import MatchGameAllItems from './components/MatchGameAllItems'
 import NavBar from './components/NavBAr'
 
 import './App.css'
+import {chooseImage, remainingSeconds} from './utils/game.mjs'
 
 // These are the lists used in the application. You can move them to any component needed.
 const tabsList = [
@@ -251,7 +252,7 @@ const imagesList = [
   },
 ]
 
-const firstImage = imagesList.find(image => image.imageUrl.endsWith('/cherry-img.png'))
+const firstImage = chooseImage(imagesList)
 class App extends Component {
   state = {
     tabsListstate: tabsList,
@@ -274,15 +275,16 @@ class App extends Component {
 
   startTimer = () => {
     clearInterval(this.timerID)
+    this.deadline = Date.now() + 60000
     this.timerID = setInterval(() => {
       this.setState(state => {
         if (state.GameOver) return null
-        const timer = Math.max(state.timer - 1, 0)
+        const timer = remainingSeconds(this.deadline, Date.now())
         return {timer, GameOver: timer === 0}
       }, () => {
         if (this.state.GameOver) clearInterval(this.timerID)
       })
-    }, 1000)
+    }, 250)
   }
 
   OnClickImg = id => {
@@ -290,8 +292,8 @@ class App extends Component {
       if (state.GameOver) return null
       if (id !== state.randomImgId) return {GameOver: true}
 
-      const candidates = state.imagesListstate.filter(image => image.id !== id)
-      const nextImage = candidates[Math.floor(Math.random() * candidates.length)]
+      const nextImage = chooseImage(state.imagesListstate, id)
+      if (!nextImage) return {GameOver: true}
       return {
         randomSrcImg: nextImage.imageUrl,
         randomImgId: nextImage.id,
@@ -315,13 +317,14 @@ class App extends Component {
   }
 
   playAgain = () => {
+    const first = chooseImage(this.state.imagesListstate, this.state.randomImgId)
     this.setState({
       GameOver: false,
       userScore: 0,
       timer: 60,
       ActivetabID: tabsList[0].tabId,
-      randomImgId: firstImage.id,
-      randomSrcImg: firstImage.imageUrl,
+      randomImgId: first.id,
+      randomSrcImg: first.imageUrl,
     }, this.startTimer)
   }
 
